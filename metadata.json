@@ -1,0 +1,6 @@
+{
+  "name": "BetArena",
+  "description": "Aplicación premium de apuestas deportivas e hípicas en vivo con estadísticas en tiempo real y análisis por IA de Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
