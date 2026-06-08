@@ -126,7 +126,7 @@ fun SupportTab(
         ) {
             val queries = listOf(
                 "¿Cómo recargo saldo?" to "¿Cómo puedo recargar el saldo de mi billetera para apostar?",
-                "Reglas de Hípica" to "¿Cuáles son las reglas básicas de cobro en las carreras de hípica?",
+                "Reglas de Hipismo" to "¿Cuáles son las reglas básicas de cobro en las carreras de hipismo?",
                 "Retirar premios" to "¿Cómo retiro las ganancias obtenidas en mis apuestas?"
             )
 

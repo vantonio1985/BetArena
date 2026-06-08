@@ -164,7 +164,7 @@ fun HorseBetSelectionDialog(
                 ) {
                     Column {
                         Text(
-                            text = "APUESTAS HÍPICAS",
+                            text = "APUESTAS DE HIPISMO",
                             color = AthleticNeon,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -280,12 +280,18 @@ fun HorseBetSelectionDialog(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(text = "${runner.gateNumber}. ${runner.name}", color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
+                                val computedValue = when (selectedType) {
+                                    "WIN" -> runner.odds
+                                    "PLACE" -> (runner.odds * 0.45).coerceAtLeast(1.10)
+                                    else -> (runner.odds * 0.25).coerceAtLeast(1.05)
+                                }
+                                val formattedComputedValue = try {
+                                    String.format(java.util.Locale.US, "%.2f", computedValue)
+                                } catch (e: Exception) {
+                                    computedValue.toString()
+                                }
                                 Text(
-                                    text = "Cuota: x" + String.format("%.2f", when (selectedType) {
-                                        "WIN" -> runner.odds
-                                        "PLACE" -> (runner.odds * 0.45).coerceAtLeast(1.10)
-                                        else -> (runner.odds * 0.25).coerceAtLeast(1.05)
-                                    }),
+                                    text = "Cuota: x$formattedComputedValue",
                                     color = RadiantYellow,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -489,7 +495,11 @@ fun HorseBetSelectionDialog(
                             ) {
                                 Text(text = "Cuota Compuesta:", color = TextGray, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text(
-                                    text = "x" + String.format("%.2f", computedOdds),
+                                    text = "x" + try {
+                                        String.format(java.util.Locale.US, "%.2f", computedOdds)
+                                    } catch (e: Exception) {
+                                        computedOdds.toString()
+                                    },
                                     color = RadiantYellow,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold

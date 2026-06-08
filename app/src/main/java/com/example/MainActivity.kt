@@ -1,26 +1,25 @@
 package com.example
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,7 +28,8 @@ import com.example.ui.screens.AiAnalystTab
 import com.example.ui.screens.BetsTab
 import com.example.ui.screens.HorseTab
 import com.example.ui.screens.SportsTab
-import com.example.ui.screens.SupportTab
+import com.example.ui.screens.ProfileTab
+import com.example.ui.screens.LoginScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.AthleticNeon
 import com.example.ui.theme.CarbonBackground
@@ -39,6 +39,7 @@ import com.example.ui.theme.RadiantYellow
 import com.example.ui.theme.TextWhite
 import com.example.ui.theme.TextGray
 import com.example.ui.viewmodel.BetViewModel
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel: BetViewModel by viewModels()
@@ -60,11 +61,27 @@ fun BetArenaApp(viewModel: BetViewModel) {
     val wallet by viewModel.walletState.collectAsState()
     val betTicketDraft by viewModel.betTicketDraft.collectAsState()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     var currentScreenTab by remember { mutableStateOf("SPORTS") } // "SPORTS", "HORSES", "BETS", "AI"
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
+    if (!wallet.isLoggedIn) {
+        LoginScreen(viewModel = viewModel)
+    } else {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = CarbonSurface,
+                        contentColor = TextWhite,
+                        actionColor = AthleticNeon,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                }
+            },
         topBar = {
             TopAppBar(
                 title = {
@@ -88,8 +105,10 @@ fun BetArenaApp(viewModel: BetViewModel) {
                                 .clip(RoundedCornerShape(30.dp))
                                 .background(CarbonBorder)
                                 .clickable {
-                                    viewModel.reloadWalletBalance()
-                                    Toast.makeText(context, "Balance recargado (+$500.00)", Toast.LENGTH_SHORT).show()
+                                    currentScreenTab = "SUPPORT"
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("Abriendo tu Panel de Usuario", duration = SnackbarDuration.Short)
+                                    }
                                 }
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
@@ -100,8 +119,22 @@ fun BetArenaApp(viewModel: BetViewModel) {
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
+                            
+                            val formattedBalance = try {
+                                when (wallet.selectedCurrency) {
+                                    "VES" -> "Bs. " + String.format(java.util.Locale.US, "%,.2f", wallet.balance)
+                                    "USD" -> "$" + String.format(java.util.Locale.US, "%,.2f", wallet.balance)
+                                    "EUR" -> "€" + String.format(java.util.Locale.US, "%,.2f", wallet.balance)
+                                    "BTC" -> "₿" + String.format(java.util.Locale.US, "%.5f", wallet.balance)
+                                    "ETH" -> "Ξ" + String.format(java.util.Locale.US, "%.4f", wallet.balance)
+                                    else -> "$" + String.format(java.util.Locale.US, "%,.2f", wallet.balance)
+                                }
+                            } catch (e: Exception) {
+                                "${wallet.selectedCurrency} " + String.format(java.util.Locale.US, "%.2f", wallet.balance)
+                            }
+
                             Text(
-                                text = "$" + String.format("%.2f", wallet.balance),
+                                text = formattedBalance,
                                 color = TextWhite,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -146,8 +179,8 @@ fun BetArenaApp(viewModel: BetViewModel) {
                 NavigationBarItem(
                     selected = currentScreenTab == "HORSES",
                     onClick = { currentScreenTab = "HORSES" },
-                    icon = { Icon(imageVector = Icons.Default.DirectionsRun, contentDescription = "Hípica") },
-                    label = { Text("Hípica", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                    icon = { Icon(painter = painterResource(id = R.drawable.ic_hipismo), contentDescription = "Hipismo", modifier = Modifier.size(24.dp)) },
+                    label = { Text("Hipismo", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = CarbonBackground,
                         selectedTextColor = AthleticNeon,
@@ -161,7 +194,7 @@ fun BetArenaApp(viewModel: BetViewModel) {
                 NavigationBarItem(
                     selected = currentScreenTab == "BETS",
                     onClick = { currentScreenTab = "BETS" },
-                    icon = { Icon(imageVector = Icons.Default.ReceiptLong, contentDescription = "Mis Apuestas") },
+                    icon = { Icon(imageVector = Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = "Mis Apuestas") },
                     label = { Text("Mis Apuestas", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = CarbonBackground,
@@ -174,25 +207,10 @@ fun BetArenaApp(viewModel: BetViewModel) {
                 )
 
                 NavigationBarItem(
-                    selected = currentScreenTab == "AI",
-                    onClick = { currentScreenTab = "AI" },
-                    icon = { Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = "Asesor IA") },
-                    label = { Text("Asesor IA", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = CarbonBackground,
-                        selectedTextColor = AthleticNeon,
-                        indicatorColor = AthleticNeon,
-                        unselectedIconColor = TextGray,
-                        unselectedTextColor = TextGray
-                    ),
-                    modifier = Modifier.testTag("nav_ai_tab")
-                )
-
-                NavigationBarItem(
                     selected = currentScreenTab == "SUPPORT",
                     onClick = { currentScreenTab = "SUPPORT" },
-                    icon = { Icon(imageVector = Icons.Default.Person, contentDescription = "Soporte") },
-                    label = { Text("Soporte", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                    icon = { Icon(imageVector = Icons.Default.Person, contentDescription = "Usuario") },
+                    label = { Text("Usuario", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = CarbonBackground,
                         selectedTextColor = AthleticNeon,
@@ -219,7 +237,7 @@ fun BetArenaApp(viewModel: BetViewModel) {
                         "HORSES" -> HorseTab(viewModel = viewModel)
                         "BETS" -> BetsTab(viewModel = viewModel)
                         "AI" -> AiAnalystTab(viewModel = viewModel)
-                        "SUPPORT" -> SupportTab(viewModel = viewModel)
+                        "SUPPORT" -> ProfileTab(viewModel = viewModel)
                     }
                 }
             }
@@ -233,15 +251,21 @@ fun BetArenaApp(viewModel: BetViewModel) {
                     viewModel.confirmDraftBet(
                         stake = stake,
                         onSuccess = {
-                            Toast.makeText(context, "¡Apuesta Realizada con Éxito!", Toast.LENGTH_SHORT).show()
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("¡Apuesta Realizada con Éxito!")
+                            }
                         },
                         onError = { errMsg ->
-                            Toast.makeText(context, "Error: $errMsg", Toast.LENGTH_SHORT).show()
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Error: $errMsg")
+                            }
                         }
                     )
                 },
+                currency = wallet.selectedCurrency,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }
+  }
 }

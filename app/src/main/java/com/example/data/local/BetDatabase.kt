@@ -5,7 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [UserWalletEntity::class, BetSlipEntity::class], version = 1, exportSchema = false)
+@Database(entities = [UserWalletEntity::class, BetSlipEntity::class], version = 3, exportSchema = false)
 abstract class BetDatabase : RoomDatabase() {
     abstract fun betDao(): BetDao
 

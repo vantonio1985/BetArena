@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,5 +18,15 @@ class ExampleRobolectricTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
     assertEquals("BetArena", appName)
+  }
+
+  @Test
+  fun `launch main activity`() {
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      scenario.onActivity { activity ->
+        // Check that the activity is successfully created and not destroyed
+        assertEquals(false, activity.isDestroyed)
+      }
+    }
   }
 }

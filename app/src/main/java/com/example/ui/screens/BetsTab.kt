@@ -26,12 +26,28 @@ import com.example.data.local.BetSlipEntity
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.BetViewModel
 
+fun formatBetCurrency(currency: String, value: Double): String {
+    return try {
+        when (currency) {
+            "VES" -> "Bs. " + String.format(java.util.Locale.US, "%,.2f", value)
+            "USD" -> "$" + String.format(java.util.Locale.US, "%,.2f", value)
+            "EUR" -> "€" + String.format(java.util.Locale.US, "%,.2f", value)
+            "BTC" -> "₿" + String.format(java.util.Locale.US, "%.5f", value)
+            "ETH" -> "Ξ" + String.format(java.util.Locale.US, "%.4f", value)
+            else -> "$" + String.format(java.util.Locale.US, "%,.2f", value)
+        }
+    } catch (e: Exception) {
+        "$currency " + String.format(java.util.Locale.US, "%.2f", value)
+    }
+}
+
 @Composable
 fun BetsTab(
     viewModel: BetViewModel,
     modifier: Modifier = Modifier
 ) {
     val bets by viewModel.betSlipsState.collectAsState()
+    val wallet by viewModel.walletState.collectAsState()
 
     val (totalCount, winCount, winRateText, totalWinnings) = remember(bets) {
         val count = bets.size
@@ -74,8 +90,9 @@ fun BetsTab(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(text = "Ganancia Neta", color = TextGray, fontSize = 11.sp)
+                        val formattedWinnings = formatBetCurrency(wallet.selectedCurrency, totalWinnings)
                         Text(
-                            text = (if (totalWinnings >= 0) "+" else "") + "$" + String.format("%.2f", totalWinnings),
+                            text = (if (totalWinnings >= 0) "+" else "") + formattedWinnings,
                             color = if (totalWinnings >= 0) AthleticNeon else NeonCoral,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
@@ -140,7 +157,7 @@ fun BetsTab(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("No has realizado apuestas en esta cuenta aún.", color = TextGray, fontSize = 12.sp)
-                    Text("Selecciona una cuota en Deportes o Hípica para empezar.", color = TextGray, fontSize = 11.sp)
+                    Text("Selecciona una cuota en Deportes o Hipismo para empezar.", color = TextGray, fontSize = 11.sp)
                 }
             }
         } else {
@@ -210,16 +227,24 @@ fun BetSlipCard(bet: BetSlipEntity) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(text = "Pronóstico: ${bet.selection}", color = TextGray, fontSize = 12.sp)
-                    Text(text = "Cuota: x" + String.format("%.2f", bet.odds), color = RadiantYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    val formattedOdds = try {
+                        String.format(java.util.Locale.US, "%.2f", bet.odds)
+                    } catch (e: Exception) {
+                        bet.odds.toString()
+                    }
+                    Text(text = "Cuota: x$formattedOdds", color = RadiantYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "Importe: $" + String.format("%.2f", bet.stake), color = TextWhite, fontSize = 12.sp)
+                    val formattedStake = formatBetCurrency(bet.currency, bet.stake)
+                    val formattedPayout = formatBetCurrency(bet.currency, bet.potentialPayout)
+                    val formattedZero = formatBetCurrency(bet.currency, 0.0)
+                    Text(text = "Importe: $formattedStake", color = TextWhite, fontSize = 12.sp)
                     Text(
-                        text = if (bet.outcome == "WON") "Pagado: $${String.format("%.2f", bet.potentialPayout)}" else "Retorno: $0.00",
+                        text = if (bet.outcome == "WON") "Pagado: $formattedPayout" else "Retorno: $formattedZero",
                         color = if (bet.outcome == "WON") AthleticNeon else TextGray,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold

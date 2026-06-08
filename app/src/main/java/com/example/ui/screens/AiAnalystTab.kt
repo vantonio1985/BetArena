@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -29,6 +31,8 @@ fun AiAnalystTab(
     viewModel: BetViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val wallet by viewModel.walletState.collectAsState()
     val aiThoughts by viewModel.aiAnalysis.collectAsState()
     val isAnalyzing by viewModel.isAnalyzing.collectAsState()
 
@@ -36,6 +40,10 @@ fun AiAnalystTab(
     val topicId = "GENERAL_AI_ANALYST"
     val analyzing = isAnalyzing[topicId] == true
     val analystResponse = aiThoughts[topicId] ?: ""
+
+    // Payment confirmation dialog states
+    var showPaymentConfirmDialog by remember { mutableStateOf(false) }
+    var pendingPromptToProcess by remember { mutableStateOf("") }
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text(
@@ -67,7 +75,7 @@ fun AiAnalystTab(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "BetBot es un modelo avanzado entrenado para auditar estadísticas de juego xG, goles históricos y pedigrí de carreras.",
+                            text = "BetBot es un modelo de IA avanzado que analiza estadísticas de xG, variables meteorológicas, rendimiento histórico y pedigrí de competición. Cada consulta inteligente tiene un costo fijo según tu divisa activa.",
                             color = TextGray,
                             fontSize = 12.sp,
                             lineHeight = 16.sp
@@ -78,7 +86,7 @@ fun AiAnalystTab(
 
             // Quick analysis suggestions
             item {
-                Text(text = "OPCIONES DE ANÁLISIS RÁPIDO", color = TextGray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(text = "OPCIONES DE ANÁLISIS DE LA IA", color = TextGray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -94,7 +102,8 @@ fun AiAnalystTab(
                             .background(CarbonSurface)
                             .clickable {
                                 userQueryText = prompt1
-                                viewModel.obtainAiAdvice(topicId, prompt1)
+                                pendingPromptToProcess = prompt1
+                                showPaymentConfirmDialog = true
                             }
                             .padding(10.dp)
                     ) {
@@ -108,7 +117,8 @@ fun AiAnalystTab(
                             .background(CarbonSurface)
                             .clickable {
                                 userQueryText = prompt2
-                                viewModel.obtainAiAdvice(topicId, prompt2)
+                                pendingPromptToProcess = prompt2
+                                showPaymentConfirmDialog = true
                             }
                             .padding(10.dp)
                     ) {
@@ -134,7 +144,7 @@ fun AiAnalystTab(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 CircularProgressIndicator(color = AthleticNeon)
                                 Spacer(modifier = Modifier.height(12.dp))
-                                Text(text = "BetBot analizando estadísticas en tiempo real...", color = TextGray, fontSize = 12.sp)
+                                Text(text = "BetBot analizando estadísticas con Gemini...", color = TextGray, fontSize = 12.sp)
                             }
                         }
                     }
@@ -197,7 +207,8 @@ fun AiAnalystTab(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = {
                     if (userQueryText.isNotBlank()) {
-                        viewModel.obtainAiAdvice(topicId, userQueryText)
+                        pendingPromptToProcess = userQueryText
+                        showPaymentConfirmDialog = true
                     }
                 }),
                 colors = TextFieldDefaults.colors(
@@ -216,7 +227,8 @@ fun AiAnalystTab(
             IconButton(
                 onClick = {
                     if (userQueryText.isNotBlank()) {
-                        viewModel.obtainAiAdvice(topicId, userQueryText)
+                        pendingPromptToProcess = userQueryText
+                        showPaymentConfirmDialog = true
                     }
                 },
                 modifier = Modifier
@@ -229,5 +241,57 @@ fun AiAnalystTab(
                 Icon(imageVector = Icons.Default.Send, contentDescription = "Enviar", modifier = Modifier.size(20.dp))
             }
         }
+    }
+
+    if (showPaymentConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showPaymentConfirmDialog = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(imageVector = Icons.Default.Paid, contentDescription = null, tint = RadiantYellow, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Confirmar Consulta Inteligente",
+                        color = TextWhite,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            text = {
+                Text(
+                    text = "Esta consulta inteligente ejecutará un análisis con el asistente Gemini IA.\n\nCosto del servicio: ${viewModel.getAiPredictionCostString(wallet.selectedCurrency)}\n\n¿Deseas descontar este monto de tu saldo en ${wallet.selectedCurrency}?",
+                    color = TextGray,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showPaymentConfirmDialog = false
+                        viewModel.obtainAiAdviceWithPayment(
+                            eventId = topicId,
+                            detailPrompt = pendingPromptToProcess,
+                            onInsufficientBalance = {
+                                Toast.makeText(context, "Saldo insuficiente para pagar esta predicción con IA.", Toast.LENGTH_LONG).show()
+                            },
+                            onPaymentSuccess = {
+                                Toast.makeText(context, "Pago de consulta de IA debitado con éxito.", Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AthleticNeon)
+                ) {
+                    Text("Pagar y Analizar", color = CarbonBackground, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPaymentConfirmDialog = false }) {
+                    Text("Cancelar", color = TextGray)
+                }
+            },
+            containerColor = CarbonSurface
+        )
     }
 }

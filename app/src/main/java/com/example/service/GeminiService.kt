@@ -81,9 +81,9 @@ object GeminiClient {
             systemInstruction = GeminiContent(
                 parts = listOf(
                     GeminiPart(
-                        text = "Eres BetBot, el Analista Experto en Apuestas Deportivas e Hípicas de BetArena. " +
+                        text = "Eres BetBot, el Analista Experto en Apuestas Deportivas y de Hipismo de BetArena. " +
                                 "Tu objetivo es proveer consejos, predicciones de cuotas, análisis detallados de estadísticas de fútbol/baloncesto " +
-                                "y evaluaciones de pedigrí hípicas. Mantén tus respuestas en español, de forma muy analítica, profesional, " +
+                                "y evaluaciones de pedigrí del hipismo. Mantén tus respuestas en español, de forma muy analítica, profesional, " +
                                 "concisa, estructurada, usando porcentajes de probabilidad y resaltando factores clave."
                     )
                 )
@@ -131,5 +131,183 @@ object GeminiClient {
         } catch (e: Exception) {
             "Hola, entiendo tu consulta. Permíteme ayudarte: si tienes problemas de saldo puedes recargarlo directamente tocando tu cartera en la barra superior. ¿Deseas asistencia con alguna apuesta en concreto?"
         }
+    }
+
+    suspend fun getRealRacesForToday(currentDate: String): String {
+        val apiKey = BuildConfig.GEMINI_API_KEY
+        if (apiKey.isEmpty() || apiKey == "MY_GEMINI_API_KEY") {
+            return "DEFAULT"
+        }
+        val request = GeminiRequest(
+            contents = listOf(
+                GeminiContent(parts = listOf(GeminiPart(text = "Genera la cartelera de carreras de caballos para HOY ($currentDate).")))
+            ),
+            systemInstruction = GeminiContent(
+                parts = listOf(
+                    GeminiPart(
+                        text = "Eres un integrador de datos hípicos reales para BETARENA. " +
+                                "Proporciona la cartelera de carreras de la jornada de HOY de manera hiperrealista o con datos reales del día. " +
+                                "Tu respuesta DEBE ser ÚNICAMENTE un objeto JSON válido (una lista de RaceEvent). No incluyas explicaciones, ni etiquetas de bloques (como ```json o ```). El formato JSON esperado debe ser:\n" +
+                                "[\n" +
+                                "  {\n" +
+                                "    \"id\": \"RE_VEN\",\n" +
+                                "    \"name\": \"Clásico Gr.1 Presidente de la República (Venezuela 🇻🇪)\",\n" +
+                                "    \"location\": \"Hipódromo de La Rinconada, Caracas\",\n" +
+                                "    \"trackCondition\": \"Firme de Arena\",\n" +
+                                "    \"lengthMeters\": 2000,\n" +
+                                "    \"status\": \"UPCOMING\",\n" +
+                                "    \"runners\": [\n" +
+                                "       {\n" +
+                                "         \"id\": \"H_VEN_1\",\n" +
+                                "         \"name\": \"Li Tre Fratelli\",\n" +
+                                "         \"gateNumber\": 1,\n" +
+                                "         \"jockeyName\": \"R. Capriles\",\n" +
+                                "         \"age\": 4,\n" +
+                                "         \"weightKg\": 55,\n" +
+                                "         \"pedigreeFather\": \"Tiz West\",\n" +
+                                "         \"pedigreeMother\": \"Mutany\",\n" +
+                                "         \"formHistory\": \"1-1-2-1\",\n" +
+                                "         \"trainer\": \"R. D'Angelo\",\n" +
+                                "         \"winProbability\": 42,\n" +
+                                "         \"odds\": 1.95\n" +
+                                "       }\n" +
+                                "    ]\n" +
+                                "  }\n" +
+                                "]\n" +
+                                "Crea un listado de entre 4 y 6 hipódromos que tengan carreras programadas para hoy, alternando entre: " +
+                                "La Rinconada, Churchill Downs, Zarzuela, San Isidro, las Américas o Royal Ascot. Utiliza nombres de caballos, jinetes y entrenadores reales que corren en estos hipódromos actualmente."
+                    )
+                )
+            )
+        )
+        return try {
+            val res = api.generateContent(apiKey, request)
+            res.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: "DEFAULT"
+        } catch (e: Throwable) {
+            "DEFAULT"
+        }
+    }
+
+    suspend fun getRealSportsForToday(currentDate: String): String {
+        val apiKey = BuildConfig.GEMINI_API_KEY
+        if (apiKey.isEmpty() || apiKey == "MY_GEMINI_API_KEY") {
+            return "DEFAULT"
+        }
+        val request = GeminiRequest(
+            contents = listOf(
+                GeminiContent(parts = listOf(GeminiPart(text = "Genera la cartelera de deportes y loterías para HOY ($currentDate).")))
+            ),
+            systemInstruction = GeminiContent(
+                parts = listOf(
+                    GeminiPart(
+                        text = "Eres un integrador de datos reales de partidos y loterías para BETARENA. " +
+                                "Proporciona los partidos deportivos y los sorteos de lotería de la jornada de HOY de manera hiperrealista o con datos reales del día. " +
+                                "Tu respuesta DEBE ser ÚNICAMENTE un objeto JSON válido (una lista de SportMatch). No incluyas explicaciones, ni etiquetas de bloques (como ```json o ```). El formato JSON esperado debe ser:\n" +
+                                "[\n" +
+                                "  {\n" +
+                                "    \"id\": \"SM_FOOT_TODAY_1\",\n" +
+                                "    \"sportType\": \"FOOTBALL\",\n" +
+                                "    \"tournament\": \"Liga FUTVE (Venezuela 🇻🇪)\",\n" +
+                                "    \"teamHome\": \"Caracas FC\",\n" +
+                                "    \"teamAway\": \"Deportivo Táchira\",\n" +
+                                "    \"scoreHome\": 1,\n" +
+                                "    \"scoreAway\": 0,\n" +
+                                "    \"minute\": 45,\n" +
+                                "    \"oddsHome\": 2.15,\n" +
+                                "    \"oddsDraw\": 3.10,\n" +
+                                "    \"oddsAway\": 3.35,\n" +
+                                "    \"isLive\": true,\n" +
+                                "    \"status\": \"LIVE\",\n" +
+                                "    \"possessionHome\": 52,\n" +
+                                "    \"shotsHome\": 8,\n" +
+                                "    \"shotsAway\": 7,\n" +
+                                "    \"passAccuracyHome\": 81,\n" +
+                                "    \"passAccuracyAway\": 79,\n" +
+                                "    \"foulsHome\": 12,\n" +
+                                "    \"foulsAway\": 14,\n" +
+                                "    \"cornersHome\": 4,\n" +
+                                "    \"cornersAway\": 3,\n" +
+                                "    \"teamHomeForm\": \"V E D V V\",\n" +
+                                "    \"teamAwayForm\": \"E V V D E\",\n" +
+                                "    \"headToHeadRecord\": \"Táchira: 2, Caracas: 1\"\n" +
+                                "  },\n" +
+                                "  {\n" +
+                                "    \"id\": \"SM_LOT_TODAY_1\",\n" +
+                                "    \"sportType\": \"LOTTERY\",\n" +
+                                "    \"tournament\": \"Kino Táchira Especial 🎰\",\n" +
+                                "    \"teamHome\": \"Kino: Termina en PAR ⚪\",\n" +
+                                "    \"teamAway\": \"Kino: Termina en IMPAR ⚫\",\n" +
+                                "    \"scoreHome\": 0,\n" +
+                                "    \"scoreAway\": 0,\n" +
+                                "    \"minute\": 0,\n" +
+                                "    \"oddsHome\": 1.95,\n" +
+                                "    \"oddsDraw\": 0.0,\n" +
+                                "    \"oddsAway\": 1.95,\n" +
+                                "    \"isLive\": false,\n" +
+                                "    \"status\": \"UPCOMING\",\n" +
+                                "    \"possessionHome\": 0,\n" +
+                                "    \"shotsHome\": 0,\n" +
+                                "    \"shotsAway\": 0,\n" +
+                                "    \"passAccuracyHome\": 0,\n" +
+                                "    \"passAccuracyAway\": 0,\n" +
+                                "    \"foulsHome\": 0,\n" +
+                                "    \"foulsAway\": 0,\n" +
+                                "    \"cornersHome\": 0,\n" +
+                                "    \"cornersAway\": 0,\n" +
+                                "    \"teamHomeForm\": \"E E E E E\",\n" +
+                                "    \"teamAwayForm\": \"E E E E E\",\n" +
+                                "    \"headToHeadRecord\": \"Últimos sorteos: 3 pares, 2 impares del acumulado\"\n" +
+                                "  }\n" +
+                                "]\n" +
+                                "Crea un listado de entre 6 y 10 eventos activos para hoy en total. Incluye al menos 2 loterías diferentes de hoy con nombres creativos de sorteos (como Powerball, Triple Gordo, Animalitos, Kino, Lotería de Navidad, Chance, etc.), y de 4 a 6 partidos o juegos de diferentes deportes de hoy (fútbol, béisbol, basket, eSports, etc.) reales o realistas."
+                    )
+                )
+            )
+        )
+        return try {
+            val res = api.generateContent(apiKey, request)
+            res.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: "DEFAULT"
+        } catch (e: Throwable) {
+            "DEFAULT"
+        }
+    }
+
+    fun parseSportsJson(json: String): List<com.example.model.SportMatch>? {
+        if (json == "DEFAULT" || json.trim().isEmpty()) return null
+        return try {
+            val cleaned = cleanJsonString(json)
+            val type = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.model.SportMatch::class.java)
+            val adapter = moshi.adapter<List<com.example.model.SportMatch>>(type)
+            adapter.fromJson(cleaned)
+        } catch (e: Throwable) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    fun parseRacesJson(json: String): List<com.example.model.RaceEvent>? {
+        if (json == "DEFAULT" || json.trim().isEmpty()) return null
+        return try {
+            val cleaned = cleanJsonString(json)
+            val type = com.squareup.moshi.Types.newParameterizedType(List::class.java, com.example.model.RaceEvent::class.java)
+            val adapter = moshi.adapter<List<com.example.model.RaceEvent>>(type)
+            adapter.fromJson(cleaned)
+        } catch (e: Throwable) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    private fun cleanJsonString(raw: String): String {
+        var cleaned = raw.trim()
+        if (cleaned.startsWith("```json")) {
+            cleaned = cleaned.substringAfter("```json")
+        } else if (cleaned.startsWith("```")) {
+            cleaned = cleaned.substringAfter("```")
+        }
+        if (cleaned.endsWith("```")) {
+            cleaned = cleaned.substringBeforeLast("```")
+        }
+        return cleaned.trim()
     }
 }

@@ -32,9 +32,23 @@ fun BetTicketSection(
     userBalance: Double,
     onCancel: () -> Unit,
     onConfirm: (Double) -> Unit,
+    currency: String = "USD",
     modifier: Modifier = Modifier
 ) {
     var stakeText by remember(draft) { mutableStateOf("10.0") }
+    
+    // Set sensible default stake based on cryptocurrency vs local currencies
+    LaunchedEffect(draft, currency) {
+        if (draft != null) {
+            stakeText = when (currency) {
+                "BTC" -> "0.001"
+                "ETH" -> "0.01"
+                "VES" -> "1000.0"
+                else -> "10.0"
+            }
+        }
+    }
+
     val stakeVal = stakeText.toDoubleOrNull() ?: 0.0
     val potentialReturn = if (draft != null) stakeVal * draft.odds else 0.0
 
@@ -109,7 +123,11 @@ fun BetTicketSection(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Cuota: x" + String.format("%.2f", draft.odds),
+                                    text = "Cuota: x" + try {
+                                        String.format(java.util.Locale.US, "%.2f", draft.odds)
+                                    } catch (e: Exception) {
+                                        draft.odds.toString()
+                                    },
                                     color = RadiantYellow,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
@@ -128,7 +146,7 @@ fun BetTicketSection(
                         TextField(
                             value = stakeText,
                             onValueChange = { stakeText = it },
-                            label = { Text("Monto a Apostar ($)", color = TextGray, fontSize = 11.sp) },
+                            label = { Text("Monto a Apostar ($currency)", color = TextGray, fontSize = 11.sp) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier
                                 .weight(1f)
@@ -158,11 +176,25 @@ fun BetTicketSection(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(text = "Retorno Estimado", color = TextGray, fontSize = 10.sp)
+                                
+                                val formattedReturn = try {
+                                    when (currency) {
+                                        "VES" -> "Bs. " + String.format(java.util.Locale.US, "%,.2f", potentialReturn)
+                                        "USD" -> "$" + String.format(java.util.Locale.US, "%,.2f", potentialReturn)
+                                        "EUR" -> "€" + String.format(java.util.Locale.US, "%,.2f", potentialReturn)
+                                        "BTC" -> "₿" + String.format(java.util.Locale.US, "%.5f", potentialReturn)
+                                        "ETH" -> "Ξ" + String.format(java.util.Locale.US, "%.4f", potentialReturn)
+                                        else -> "$" + String.format(java.util.Locale.US, "%,.2f", potentialReturn)
+                                    }
+                                } catch (e: Exception) {
+                                    "$currency " + String.format(java.util.Locale.US, "%.2f", potentialReturn)
+                                }
+
                                 Text(
-                                    text = "$" + String.format("%.2f", potentialReturn),
+                                    text = formattedReturn,
                                     color = AthleticNeon,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
+                                    fontSize = 13.sp
                                 )
                             }
                         }
@@ -175,7 +207,22 @@ fun BetTicketSection(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf(10.0, 50.0, 100.0, 200.0).forEach { amt ->
+                        val quickAmounts = when (currency) {
+                            "VES" -> listOf(100.0, 500.0, 2000.0, 5000.0)
+                            "BTC" -> listOf(0.001, 0.002, 0.005, 0.01)
+                            "ETH" -> listOf(0.01, 0.02, 0.05, 0.1)
+                            else -> listOf(10.0, 50.0, 100.0, 200.0)
+                        }
+
+                        quickAmounts.forEach { amt ->
+                            val buttonLabel = when (currency) {
+                                "VES" -> "Bs.$amt"
+                                "USD" -> "$$amt"
+                                "EUR" -> "€$amt"
+                                "BTC" -> "₿$amt"
+                                "ETH" -> "Ξ$amt"
+                                else -> "$$amt"
+                            }
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -185,7 +232,7 @@ fun BetTicketSection(
                                     .padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = "$$amt", color = TextWhite, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(text = buttonLabel, color = TextWhite, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -194,7 +241,21 @@ fun BetTicketSection(
 
                     // Submit
                     val hasFunds = userBalance >= stakeVal
-                    val errorMsg = if (!hasFunds) "Saldo Insuficiente" else "Realizar Apuesta de $${String.format("%.2f", stakeVal)}"
+                    
+                    val formattedStakeVal = try {
+                        when (currency) {
+                            "VES" -> "Bs. " + String.format(java.util.Locale.US, "%,.0f", stakeVal)
+                            "USD" -> "$" + String.format(java.util.Locale.US, "%,.2f", stakeVal)
+                            "EUR" -> "€" + String.format(java.util.Locale.US, "%,.2f", stakeVal)
+                            "BTC" -> "₿" + String.format(java.util.Locale.US, "%.4f", stakeVal)
+                            "ETH" -> "Ξ" + String.format(java.util.Locale.US, "%.3f", stakeVal)
+                            else -> "$" + String.format(java.util.Locale.US, "%,.2f", stakeVal)
+                        }
+                    } catch (e: Exception) {
+                        "$currency " + String.format(java.util.Locale.US, "%.2f", stakeVal)
+                    }
+
+                    val errorMsg = if (!hasFunds) "Saldo Insuficiente" else "Realizar Apuesta de $formattedStakeVal"
 
                     Button(
                         onClick = { onConfirm(stakeVal) },
