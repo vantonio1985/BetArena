@@ -16,3 +16,9 @@
 local.properties
 .env
 debug.keystore
+.build-outputs/
+build/
+configuration-cache/
+problems/
+.idea/
+app/google-services.json
